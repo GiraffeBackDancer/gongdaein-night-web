@@ -439,7 +439,7 @@ body{background-image:none}
       </div>
       <button class="btn gold start-btn" id="startBtn">모험 시작 <span class="arr"></span></button>
       <div class="corner l"><button class="icon-btn" id="settingsBtn">⚙️ 설정</button><button class="icon-btn" id="fsBtn">⛶ 전체화면</button></div>
-      <div class="corner r"><span class="seg-status cam-status" id="camStatus"></span><span class="seg-status" id="segStatus"></span><span class="seg-status">· 버전 12.02-B</span></div>
+      <div class="corner r"><span class="seg-status cam-status" id="camStatus"></span><span class="seg-status" id="segStatus"></span><span class="seg-status">· 버전 12.02-C</span></div>
     </section>
 
     <!-- 1. 인원 -->
@@ -593,6 +593,8 @@ body{background-image:none}
     <div class="row sub">보정: 상하(mm, +는 아래) <input type="number" id="cfgOffY" min="-20" max="20" step="0.5"></div>
     <button class="btn gold sm" id="testPrintBtn">테스트 인쇄 (자로 크기 확인용)</button>
     <h3>기타</h3>
+    <div class="row">배경음악 <input type="checkbox" id="cfgBgm"></div>
+    <div class="row sub">배경음악 크기 <input type="range" id="cfgBgmVol" min="0" max="100" step="5" style="width:140px"></div>
     <div class="row">효과음 <input type="checkbox" id="cfgSound"></div>
     <div class="row sub">효과음 크기 <span><input type="range" id="cfgVol" min="0" max="100" step="5" style="width:140px"> <button class="btn ghost sm" id="sndTestBtn" type="button" style="padding:4px 10px">🔊 들어보기</button></span></div>
     <h3>📱 QR</h3>
@@ -616,7 +618,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-const DEFAULT_CFG = { qrMode: 'ask', segment: false, camId: '', countdown: 5, decoTime: 180, autoSave: true, autoPrint: true, paper: 'px1240', savePrint: true, paperW: 102, paperH: 152, layout: '2up', perPerson: false, copies: 2, printMode: 'chrome', sound: true, vol: 70, maxReprint: 1, scale: 100, offX: 0, offY: 0, cutMarks: true, imgbbKey: '' };
+const DEFAULT_CFG = { qrMode: 'ask', segment: false, camId: '', countdown: 5, decoTime: 180, autoSave: true, autoPrint: true, paper: 'px1240', savePrint: true, paperW: 102, paperH: 152, layout: '2up', perPerson: false, copies: 2, printMode: 'chrome', sound: true, vol: 70, bgm: true, bgmVol: 40, maxReprint: 1, scale: 100, offX: 0, offY: 0, cutMarks: true, imgbbKey: '' };
 let CFG = { ...DEFAULT_CFG };
 try { CFG = { ...DEFAULT_CFG, ...JSON.parse(localStorage.getItem('gdm_cfg') || '{}') }; } catch (e) {}
 if (!CFG.imgbbKey && window.__CONFIG && window.__CONFIG.imgbbKey) CFG.imgbbKey = window.__CONFIG.imgbbKey;
@@ -778,11 +780,24 @@ const SFX = (() => {
       else notes([659, 880], .09, { vol: .1 });
     },
     count(n) { if (on()) tone(n <= 1 ? 988 : 659, .12, { vol: .12 }); },
-    shutter() { if (!on()) return; noise(.05, { freq: 4000, vol: .3 }); noise(.09, { at: .06, freq: 1500, vol: .25 }); },
+    shutter() {
+      if (!on()) return;
+      noise(.045, { freq: 2600, filter: 'bandpass', vol: .9 }); tone(1800, .02, { vol: .12, type: 'square' }); tone(140, .05, { to: 60, vol: .25, type: 'sine' });   // 찰
+      noise(.06, { at: .075, freq: 1900, filter: 'bandpass', vol: .75 }); tone(1400, .02, { at: .075, vol: .1 }); tone(120, .06, { at: .075, to: 50, vol: .22, type: 'sine' }); // 칵
+    },
     done() { if (on()) { notes([784, 784, 784, 1047, 0, 988, 1047, 1319], .1, { vol: .12 }); notes([392, 0, 523, 0, 0, 494, 0, 659], .1, { type: 'triangle', vol: .1 }); } },
     test() { this.reveal('SR'); }
   };
 })();
+// 배경음악 (bg/bgm.mp3 반복 재생)
+const BGM = (() => {
+  const a = new Audio('bg/bgm.mp3'); a.loop = true; a.preload = 'auto';
+  function sync() { a.volume = Math.max(0, Math.min(1, (CFG.bgmVol ?? 40) / 100)); if (CFG.bgm === false) a.pause(); else if (a.paused) a.play().catch(() => {}); }
+  return { sync, el: a };
+})();
+window.__BGM = BGM;
+setTimeout(() => BGM.sync(), 300);                         // 키오스크(START)는 바로 재생
+document.addEventListener('pointerdown', () => { if (BGM.el.paused && CFG.bgm !== false) BGM.sync(); }, true); // 막혀 있으면 첫 터치 때
 // 버튼 누르는 소리 (화면 키보드는 따로)
 document.addEventListener('pointerdown', e => {
   const b = e.target.closest && e.target.closest('button, .chip, .mini, .tbtn, .mv-tab, .tab, .fbtn');
@@ -2062,6 +2077,7 @@ async function testPrint() {
 }
 $('#printBtn').onclick = () => printCard(false);
 $('#qrTestBtn').onclick = qrTest;
+$('#cfgBgmVol').oninput = e => { BGM.el.volume = +e.target.value / 100; };
 $('#sndTestBtn').onclick = () => { const s0 = CFG.sound, v0 = CFG.vol; CFG.sound = true; CFG.vol = +$('#cfgVol').value; SFX.test(); CFG.sound = s0; CFG.vol = v0; };
 $('#camRetryBtn').onclick = () => { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } CFG.camId = $('#cfgCam').value; camDiagnose(); };
 $('#testPrintBtn').onclick = () => { readCfgForm(); testPrint(); };
@@ -2100,7 +2116,7 @@ function openSettings() { $('#settingsBtn').onclick(); }
 $('#cfgPaper').onchange = e => { $('#customRow').hidden = e.target.value !== 'custom'; };
 $('#settingsBtn').onclick = async () => {
   $('#cfgSeg').checked = CFG.segment; $('#cfgCount').value = CFG.countdown; $('#cfgDecoTime').value = CFG.decoTime;
-  $('#cfgPrintMode').value = CFG.printMode || 'chrome'; $('#cfgSound').checked = CFG.sound !== false; $('#cfgVol').value = CFG.vol ?? 70; $('#cfgSave').checked = CFG.autoSave; $('#cfgSavePrint').checked = CFG.savePrint !== false; $('#cfgAutoPrint').checked = CFG.autoPrint; $('#cfgPaper').value = CFG.paper; $('#cfgKey').value = CFG.imgbbKey; $('#cfgQrMode').value = CFG.qrMode || 'ask';
+  $('#cfgPrintMode').value = CFG.printMode || 'chrome'; $('#cfgSound').checked = CFG.sound !== false; $('#cfgBgm').checked = CFG.bgm !== false; $('#cfgBgmVol').value = CFG.bgmVol ?? 40; $('#cfgVol').value = CFG.vol ?? 70; $('#cfgSave').checked = CFG.autoSave; $('#cfgSavePrint').checked = CFG.savePrint !== false; $('#cfgAutoPrint').checked = CFG.autoPrint; $('#cfgPaper').value = CFG.paper; $('#cfgKey').value = CFG.imgbbKey; $('#cfgQrMode').value = CFG.qrMode || 'ask';
   $('#cfgPW').value = CFG.paperW; $('#cfgPH').value = CFG.paperH; $('#cfgLayout').value = CFG.layout; $('#cfgCut').checked = CFG.cutMarks;
   $('#cfgPerPerson').checked = CFG.perPerson; $('#cfgCopies').value = CFG.copies; $('#cfgReprint').value = CFG.maxReprint;
   $('#cfgScale').value = CFG.scale; $('#cfgOffX').value = CFG.offX; $('#cfgOffY').value = CFG.offY;
@@ -2115,7 +2131,7 @@ $('#settingsBtn').onclick = async () => {
   } catch (e) {}
 };
 function readCfgForm() {
-  CFG.printMode = $('#cfgPrintMode').value; CFG.sound = $('#cfgSound').checked; CFG.vol = +$('#cfgVol').value; CFG.autoSave = $('#cfgSave').checked; CFG.savePrint = $('#cfgSavePrint').checked; CFG.autoPrint = $('#cfgAutoPrint').checked; CFG.paper = $('#cfgPaper').value; CFG.imgbbKey = $('#cfgKey').value.trim(); CFG.qrMode = $('#cfgQrMode').value;
+  CFG.printMode = $('#cfgPrintMode').value; CFG.sound = $('#cfgSound').checked; CFG.bgm = $('#cfgBgm').checked; CFG.bgmVol = +$('#cfgBgmVol').value; BGM.sync(); CFG.vol = +$('#cfgVol').value; CFG.autoSave = $('#cfgSave').checked; CFG.savePrint = $('#cfgSavePrint').checked; CFG.autoPrint = $('#cfgAutoPrint').checked; CFG.paper = $('#cfgPaper').value; CFG.imgbbKey = $('#cfgKey').value.trim(); CFG.qrMode = $('#cfgQrMode').value;
   CFG.paperW = +$('#cfgPW').value || 102; CFG.paperH = +$('#cfgPH').value || 152; CFG.layout = $('#cfgLayout').value; CFG.cutMarks = $('#cfgCut').checked;
   CFG.perPerson = $('#cfgPerPerson').checked; CFG.copies = clamp(+$('#cfgCopies').value || 1, 1, 6); CFG.maxReprint = clamp(+$('#cfgReprint').value || 0, 0, 5);
   CFG.scale = clamp(+$('#cfgScale').value || 100, 80, 120); CFG.offX = clamp(+$('#cfgOffX').value || 0, -20, 20); CFG.offY = clamp(+$('#cfgOffY').value || 0, -20, 20);
