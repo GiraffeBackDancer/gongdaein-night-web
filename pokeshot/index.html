@@ -401,6 +401,19 @@ body{background-image:none}
 .cam-wrap{background:rgba(13,29,77,.55);border:4px solid #fff}
 .seg-status,.icon-btn{background:rgba(255,255,255,.85);border-radius:10px;padding:4px 8px}
 @media (max-width:700px){.big-q{font-size:30px;-webkit-text-stroke:6px var(--cn-navy)}.talk{font-size:16px;padding:10px 36px 10px 14px}.talk:nth-child(odd){margin:0 22px 0 -6px}.talk:nth-child(2){margin:0 -6px 0 22px}.logo{-webkit-text-stroke:6px var(--cn-navy)}}
+/* ===== 화면 키보드 (터치 부스용) ===== */
+.vkb{position:fixed;left:0;right:0;bottom:0;z-index:900;background:#0d1d4d;border-top:5px solid #ffd23f;padding:10px 10px 14px;display:none;box-shadow:0 -6px 20px rgba(0,0,0,.35);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.vkb.on{display:block}
+.vkb .vk-top{display:flex;align-items:center;gap:10px;max-width:1000px;margin:0 auto 8px}
+.vkb .vk-prev{flex:1;background:#fff;border-radius:10px;padding:8px 14px;font-family:'GMB','GM',sans-serif;font-size:26px;color:#0d1d4d;min-height:46px;white-space:nowrap;overflow:hidden}
+.vkb .vk-prev:empty::before{content:'이름을 입력하세요';color:#9aa6c2;font-size:20px}
+.vkb .vk-row{display:flex;gap:6px;justify-content:center;max-width:1000px;margin:0 auto 6px}
+.vkb button{font-family:'GMB','GM',sans-serif;font-size:24px;min-width:0;flex:1;max-width:84px;height:58px;border-radius:10px;border:3px solid #0a1638;background:#eef3ff;color:#0d1d4d;box-shadow:0 4px 0 #0a1638;cursor:pointer}
+.vkb button:active{transform:translateY(3px);box-shadow:0 1px 0 #0a1638}
+.vkb button.wide{max-width:150px;font-size:19px}
+.vkb button.sp{max-width:330px}
+.vkb button.on{background:#ffd23f}
+.vkb button.ok{background:#ffd23f;max-width:150px;font-size:20px}
 /* ===== 모바일 체험판 ===== */
 #settingsBtn,#fsBtn,.corner.r,#printBtn,#printStatus,.qr-box,.shot-label,#thumbs,.timer{display:none!important}
 .save-hint{font-size:15px;line-height:1.5;text-align:center;color:#0d1d4d;background:rgba(255,255,255,.9);border:3px solid #0d1d4d;border-radius:14px;padding:8px 12px}
@@ -426,7 +439,7 @@ body{background-image:none}
       </div>
       <button class="btn gold start-btn" id="startBtn">모험 시작 <span class="arr"></span></button>
       <div class="corner l"><button class="icon-btn" id="settingsBtn">⚙️ 설정</button><button class="icon-btn" id="fsBtn">⛶ 전체화면</button></div>
-      <div class="corner r"><span class="seg-status cam-status" id="camStatus"></span><span class="seg-status" id="segStatus"></span><span class="seg-status">· 모바일 체험판</span></div>
+      <div class="corner r"><span class="seg-status cam-status" id="camStatus"></span><span class="seg-status" id="segStatus"></span><span class="seg-status">· 버전 12.02-B</span></div>
     </section>
 
     <!-- 1. 인원 -->
@@ -580,6 +593,8 @@ body{background-image:none}
     <div class="row sub">보정: 상하(mm, +는 아래) <input type="number" id="cfgOffY" min="-20" max="20" step="0.5"></div>
     <button class="btn gold sm" id="testPrintBtn">테스트 인쇄 (자로 크기 확인용)</button>
     <h3>기타</h3>
+    <div class="row">효과음 <input type="checkbox" id="cfgSound"></div>
+    <div class="row sub">효과음 크기 <span><input type="range" id="cfgVol" min="0" max="100" step="5" style="width:140px"> <button class="btn ghost sm" id="sndTestBtn" type="button" style="padding:4px 10px">🔊 들어보기</button></span></div>
     <h3>📱 QR</h3>
     <div class="row">QR 만들기 <select id="cfgQrMode"><option value="ask">학우가 버튼 누를 때</option><option value="auto">완성 즉시 자동</option><option value="off">쓰지 않음</option></select></div>
     <div class="row">imgbb API 키 <input type="text" id="cfgKey" placeholder="api.imgbb.com 에서 발급"></div>
@@ -601,7 +616,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-const DEFAULT_CFG = { qrMode: 'ask', segment: false, camId: '', countdown: 5, decoTime: 180, autoSave: true, autoPrint: true, paper: 'px1240', savePrint: true, paperW: 102, paperH: 152, layout: '2up', perPerson: false, copies: 2, printMode: 'chrome', maxReprint: 1, scale: 100, offX: 0, offY: 0, cutMarks: true, imgbbKey: '' };
+const DEFAULT_CFG = { qrMode: 'ask', segment: false, camId: '', countdown: 5, decoTime: 180, autoSave: true, autoPrint: true, paper: 'px1240', savePrint: true, paperW: 102, paperH: 152, layout: '2up', perPerson: false, copies: 2, printMode: 'chrome', sound: true, vol: 70, maxReprint: 1, scale: 100, offX: 0, offY: 0, cutMarks: true, imgbbKey: '' };
 let CFG = { ...DEFAULT_CFG };
 try { CFG = { ...DEFAULT_CFG, ...JSON.parse(localStorage.getItem('gdm_cfg') || '{}') }; } catch (e) {}
 if (!CFG.imgbbKey && window.__CONFIG && window.__CONFIG.imgbbKey) CFG.imgbbKey = window.__CONFIG.imgbbKey;
@@ -721,6 +736,59 @@ let S;
 function freshState() { S = { beauty: 0, filter: 0, people: 1, dept: DEPTS[0].id, cards: [], rolls: 3, card: null, photos: [], items: [], name: '', sel: null, finalURL: null }; }
 freshState();
 let uid = 0;
+
+/* ================= 효과음 (8비트, 파일 없이 직접 합성) ================= */
+const SFX = (() => {
+  let ac = null, master = null;
+  function ctx() {
+    try {
+      if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.connect(ac.destination); }
+      if (ac.state === 'suspended') ac.resume();
+      master.gain.value = Math.max(0, Math.min(1, (CFG.vol ?? 70) / 100));
+      return ac;
+    } catch (e) { return null; }
+  }
+  const on = () => CFG.sound !== false && ctx();
+  function tone(f, dur, o = {}) {
+    const a = ac, t0 = a.currentTime + (o.at || 0), g = a.createGain(), osc = a.createOscillator();
+    osc.type = o.type || 'square'; osc.frequency.setValueAtTime(f, t0);
+    if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t0 + dur);
+    const v = o.vol ?? .14; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v, t0 + .005); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+    osc.connect(g); g.connect(master); osc.start(t0); osc.stop(t0 + dur + .02);
+  }
+  function noise(dur, o = {}) {
+    const a = ac, t0 = a.currentTime + (o.at || 0), n = Math.floor(a.sampleRate * dur), buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    src.buffer = buf; f.type = o.filter || 'highpass'; f.frequency.value = o.freq || 2000;
+    const v = o.vol ?? .2; g.gain.setValueAtTime(v, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+    src.connect(f); f.connect(g); g.connect(master); src.start(t0);
+  }
+  const notes = (arr, step, o = {}) => arr.forEach((f, i) => f && tone(f, o.len || step * 1.6, { ...o, at: (o.at || 0) + i * step }));
+  return {
+    click() { if (on()) tone(880, .06, { to: 1320, vol: .08 }); },
+    key() { if (on()) tone(1250, .035, { vol: .06, type: 'triangle' }); },
+    cut() { if (!on()) return; [0, .3, .6, .9].forEach(t => { noise(.07, { at: t, freq: 3500, vol: .22 }); tone(2200, .03, { at: t, vol: .05 }); }); },
+    pop() { if (!on()) return; noise(.25, { freq: 800, vol: .25 }); tone(220, .35, { to: 1400, vol: .1, type: 'sawtooth' }); },
+    reveal(r) {
+      if (!on()) return;
+      if (r === 'SSR') { notes([523, 659, 784, 1047, 784, 1047, 1319, 1568], .09, { vol: .12 }); notes([1568, 2093, 2637, 3136], .05, { at: .75, type: 'triangle', vol: .08 }); }
+      else if (r === 'SR') { notes([523, 659, 784, 1047, 1319], .08, { vol: .12 }); notes([2093, 2637], .05, { at: .45, type: 'triangle', vol: .07 }); }
+      else if (r === 'S') notes([523, 659, 784, 1047], .08, { vol: .11 });
+      else notes([659, 880], .09, { vol: .1 });
+    },
+    count(n) { if (on()) tone(n <= 1 ? 988 : 659, .12, { vol: .12 }); },
+    shutter() { if (!on()) return; noise(.05, { freq: 4000, vol: .3 }); noise(.09, { at: .06, freq: 1500, vol: .25 }); },
+    done() { if (on()) { notes([784, 784, 784, 1047, 0, 988, 1047, 1319], .1, { vol: .12 }); notes([392, 0, 523, 0, 0, 494, 0, 659], .1, { type: 'triangle', vol: .1 }); } },
+    test() { this.reveal('SR'); }
+  };
+})();
+// 버튼 누르는 소리 (화면 키보드는 따로)
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest && e.target.closest('button, .chip, .mini, .tbtn, .mv-tab, .tab, .fbtn');
+  if (!b || b.disabled) return;
+  if (b.closest('#vkb')) SFX.key(); else if (!b.matches('#cutBtn, #startBtn')) SFX.click();
+}, true);
 
 /* ================= 공통 UI ================= */
 const timerEl = $('#timer');
@@ -1282,7 +1350,7 @@ function grabFrame() {
 }
 
 /* ================= 0. 시작 ================= */
-$('#startBtn').onclick = () => { freshState(); S.people = 1; goPack(); startCam(); };
+$('#startBtn').onclick = () => { SFX.click(); freshState(); S.people = 1; goPack(); startCam(); };
 $('#fsBtn').onclick = () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); };
 function goStart() { stopTimer(); show('s-start', 'Pokéshot!'); }
 
@@ -1338,10 +1406,10 @@ async function openPack() {
   const cards = makePack();
   const best = cards.some(c => c.rar === 'SSR' || c.rar === 'SR') ? 'SR' : cards.some(c => c.rar === 'S') ? 'R' : 'N';
   pack.style.setProperty('--glow', best === 'SR' ? 'rgba(255,205,60,.95)' : best === 'R' ? 'rgba(255,140,205,.85)' : 'rgba(127,214,255,.8)');
-  $('#packQ').textContent = '싹둑싹둑…';
+  $('#packQ').textContent = '싹둑싹둑…'; SFX.cut();
   pack.classList.remove('idle'); void pack.offsetWidth; pack.classList.add('cutting');
   await wait(1150);
-  pack.classList.add('cut', 'burst-on'); await wait(700);
+  pack.classList.add('cut', 'burst-on'); SFX.pop(); await wait(700);
   pack.classList.add('drop'); await wait(450);
   packStage.hidden = true; rollCards(cards); opening = false;
 }
@@ -1359,6 +1427,7 @@ function rollCards(pre) {
   });
   const best = S.cards.some(c => c.rar === 'SSR') ? '🌈 SSR 등장!!! 🌈' : S.cards.some(c => c.rar === 'SR') ? '✨ SR 등장!! ✨' : S.cards.some(c => c.rar === 'S') ? 'S 카드 발견!' : '마음에 드는 카드를 고르세요';
   $('#packQ').textContent = best;
+  setTimeout(() => SFX.reveal(S.cards.some(c => c.rar === 'SSR') ? 'SSR' : S.cards.some(c => c.rar === 'SR') ? 'SR' : S.cards.some(c => c.rar === 'S') ? 'S' : 'A'), 250);
   $('#rerollBtn').textContent = `다시 뽑기 (${S.rolls}회)`; $('#rerollBtn').disabled = S.rolls <= 0;
 }
 $('#rerollBtn').onclick = () => { if (S.rolls <= 0) return; S.rolls--; S.cards = []; resetPack(); $('#packQ').textContent = `새 카드팩 도착! (다시 뽑기 ${S.rolls}회 남음)`; };
@@ -1476,9 +1545,9 @@ async function runShoot() {
   if (CFG.segment && segLoading) { $('#guide').textContent = '배경 지우기 준비 중…'; await segLoading; }
   for (let i = 0; i < SHOTS; i++) {
     $('#guide').textContent = POSES[i] || '포즈!';
-    for (let n = CFG.countdown; n >= 1; n--) { const ce = $('#count'); ce.textContent = n; ce.classList.remove('pop'); void ce.offsetWidth; ce.classList.add('pop'); await wait(1000); }
+    for (let n = CFG.countdown; n >= 1; n--) { const ce = $('#count'); ce.textContent = n; SFX.count(n); ce.classList.remove('pop'); void ce.offsetWidth; ce.classList.add('pop'); await wait(1000); }
     $('#count').textContent = '';
-    const f = $('#flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+    const f = $('#flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); SFX.shutter();
     const { c, demo } = grabFrame();
     let src;
     try { src = demo ? c.toDataURL('image/png') : await processPhoto(c); }
@@ -1688,6 +1757,78 @@ function buildMents() {
 }
 let nameT;
 $('#nameInput').addEventListener('input', e => { S.name = e.target.value.trim(); clearTimeout(nameT); nameT = setTimeout(redrawBase, 80); });
+/* ===== 화면 키보드: 터치 부스(키보드 없는 PC)에서 이름 입력용. 모바일 체험판은 폰 자판 사용 ===== */
+const USE_VKB = !(typeof MOBILE !== 'undefined' && MOBILE);
+if (USE_VKB) (() => {
+  const inp = $('#nameInput'), kb = $('#vkb'), rows = $('#vkRows'), prev = $('#vkPrev'), MAX = 10;
+  inp.readOnly = true; inp.setAttribute('inputmode', 'none');   // 윈도우 자판이 따로 뜨지 않게
+  const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ', JUNG = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
+  const JONG = ['', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+  const VC = { 'ㅗㅏ': 'ㅘ', 'ㅗㅐ': 'ㅙ', 'ㅗㅣ': 'ㅚ', 'ㅜㅓ': 'ㅝ', 'ㅜㅔ': 'ㅞ', 'ㅜㅣ': 'ㅟ', 'ㅡㅣ': 'ㅢ' };
+  const TC = { 'ㄱㅅ': 'ㄳ', 'ㄴㅈ': 'ㄵ', 'ㄴㅎ': 'ㄶ', 'ㄹㄱ': 'ㄺ', 'ㄹㅁ': 'ㄻ', 'ㄹㅂ': 'ㄼ', 'ㄹㅅ': 'ㄽ', 'ㄹㅌ': 'ㄾ', 'ㄹㅍ': 'ㄿ', 'ㄹㅎ': 'ㅀ', 'ㅂㅅ': 'ㅄ' };
+  const split = (map, x) => { for (const k in map) if (map[k] === x) return [k[0], k[1]]; return null; };
+  let done = '', c = '', v = '', t = '', mode = 'ko', shift = false;
+  const syl = () => c && v ? String.fromCharCode(0xAC00 + (CHO.indexOf(c) * 21 + JUNG.indexOf(v)) * 28 + JONG.indexOf(t)) : (c + v);
+  const text = () => done + syl();
+  const commit = () => { done += syl(); c = v = t = ''; };
+  function jamo(j) {
+    if (JUNG.includes(j)) {
+      if (t) { const sp = split(TC, t); let nc; if (sp) { t = sp[0]; nc = sp[1]; } else { nc = t; t = ''; } commit(); c = nc; v = j; }
+      else if (v) { if (VC[v + j]) v = VC[v + j]; else { commit(); v = j; } }
+      else v = j;
+    } else {
+      if (c && v && !t) { if (JONG.includes(j)) t = j; else { commit(); c = j; } }
+      else if (c && v && t) { if (TC[t + j]) t = TC[t + j]; else { commit(); c = j; } }
+      else { commit(); c = j; }
+    }
+  }
+  function back() {
+    if (t) { const sp = split(TC, t); t = sp ? sp[0] : ''; }
+    else if (v) { const sp = split(VC, v); v = sp ? sp[0] : ''; if (!v && !c) {} }
+    else if (c) c = '';
+    else done = [...done].slice(0, -1).join('');
+  }
+  const KO = [['ㅂ', 'ㅈ', 'ㄷ', 'ㄱ', 'ㅅ', 'ㅛ', 'ㅕ', 'ㅑ', 'ㅐ', 'ㅔ'], ['ㅁ', 'ㄴ', 'ㅇ', 'ㄹ', 'ㅎ', 'ㅗ', 'ㅓ', 'ㅏ', 'ㅣ'], ['ㅋ', 'ㅌ', 'ㅊ', 'ㅍ', 'ㅠ', 'ㅜ', 'ㅡ']];
+  const SH = { 'ㅂ': 'ㅃ', 'ㅈ': 'ㅉ', 'ㄷ': 'ㄸ', 'ㄱ': 'ㄲ', 'ㅅ': 'ㅆ', 'ㅐ': 'ㅒ', 'ㅔ': 'ㅖ' };
+  const EN = [['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'], ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'], ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'], ['Z', 'X', 'C', 'V', 'B', 'N', 'M']];
+  function draw() {
+    const R = mode === 'ko' ? KO.map(r => r.map(k => shift && SH[k] ? SH[k] : k)) : EN;
+    rows.innerHTML = '';
+    R.forEach((r, i) => {
+      const row = document.createElement('div'); row.className = 'vk-row';
+      if (mode === 'ko' && i === 2) row.innerHTML += `<button class="wide${shift ? ' on' : ''}" data-k="shift">쌍자음</button>`;
+      r.forEach(k => row.innerHTML += `<button data-k="${k}">${k}</button>`);
+      if (i === R.length - 1) row.innerHTML += `<button class="wide" data-k="back">⌫ 지우기</button>`;
+      rows.appendChild(row);
+    });
+    const last = document.createElement('div'); last.className = 'vk-row';
+    last.innerHTML = `<button class="wide" data-k="mode">${mode === 'ko' ? 'ABC/123' : '한글'}</button><button class="sp" data-k="space">띄어쓰기</button><button class="wide" data-k="clear">전체 지우기</button>`;
+    rows.appendChild(last);
+  }
+  function sync() { const x = text(); prev.textContent = x; inp.value = x; S.name = x.trim(); clearTimeout(nameT); nameT = setTimeout(redrawBase, 60); }
+  function open() { done = inp.value; c = v = t = ''; shift = false; draw(); kb.classList.add('on'); prev.textContent = done; }
+  function close() { commit(); sync(); kb.classList.remove('on'); }
+  inp.addEventListener('pointerdown', e => { e.preventDefault(); open(); });
+  inp.addEventListener('focus', () => inp.blur());
+  kb.addEventListener('pointerdown', e => {
+    const b = e.target.closest('button'); if (!b) return; e.preventDefault();
+    const k = b.dataset.k;
+    if (k === 'done') return close();
+    if (k === 'shift') { shift = !shift; return draw(); }
+    if (k === 'mode') { commit(); mode = mode === 'ko' ? 'en' : 'ko'; shift = false; return draw(); }
+    const snap = [done, c, v, t];
+    if (k === 'back') back();
+    else if (k === 'clear') { done = ''; c = v = t = ''; }
+    else if (k === 'space') { commit(); if (done && !done.endsWith(' ')) done += ' '; }
+    else if (mode === 'ko') { jamo(k); if (shift) { shift = false; draw(); } }
+    else { commit(); done += k; }
+    if ([...text()].length > MAX) { [done, c, v, t] = snap; toast('이름은 10글자까지!'); }
+    sync();
+  });
+  // 이름 칩을 누르거나 다른 화면으로 가면 키보드 닫기
+  document.addEventListener('pointerdown', e => { if (kb.classList.contains('on') && !kb.contains(e.target) && e.target !== inp) close(); }, true);
+  window.__vkbClose = () => kb.classList.remove('on');
+})();
 $('#finishBtn').onclick = finish;
 
 /* ================= 5. 완성 / 출력 ================= */
@@ -1703,11 +1844,12 @@ function renderFinal(scale = 2) {
 }
 let homeT;
 async function finish() {
+  window.__vkbClose && window.__vkbClose();
   if (!$('#s-decorate').classList.contains('on')) return;
   stopTimer(); select(null);
   if (!S.card.no) S.card.no = nextSerial();
   const c = renderFinal(2); const url = c.toDataURL('image/png'); S.finalURL = url; S.printCount = 0;
-  $('#finalImg').src = url; show('s-done', '촬영 완료!'); timerEl.textContent = '🎉';
+  $('#finalImg').src = url; show('s-done', '촬영 완료!'); SFX.done(); timerEl.textContent = '🎉';
   qrIdle(); $('#printStatus').textContent = '';
   updateReprint();
   if (CFG.autoSave && CFG.printMode !== 'folder') download(url); // 백그라운드 인쇄 땐 인쇄본이 백업 (다운로드 여러 개 경고 방지)
@@ -1920,6 +2062,7 @@ async function testPrint() {
 }
 $('#printBtn').onclick = () => printCard(false);
 $('#qrTestBtn').onclick = qrTest;
+$('#sndTestBtn').onclick = () => { const s0 = CFG.sound, v0 = CFG.vol; CFG.sound = true; CFG.vol = +$('#cfgVol').value; SFX.test(); CFG.sound = s0; CFG.vol = v0; };
 $('#camRetryBtn').onclick = () => { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } CFG.camId = $('#cfgCam').value; camDiagnose(); };
 $('#testPrintBtn').onclick = () => { readCfgForm(); testPrint(); };
 $('#homeBtn').onclick = () => { clearTimeout(homeT); goStart(); };
@@ -1957,7 +2100,7 @@ function openSettings() { $('#settingsBtn').onclick(); }
 $('#cfgPaper').onchange = e => { $('#customRow').hidden = e.target.value !== 'custom'; };
 $('#settingsBtn').onclick = async () => {
   $('#cfgSeg').checked = CFG.segment; $('#cfgCount').value = CFG.countdown; $('#cfgDecoTime').value = CFG.decoTime;
-  $('#cfgPrintMode').value = CFG.printMode || 'chrome'; $('#cfgSave').checked = CFG.autoSave; $('#cfgSavePrint').checked = CFG.savePrint !== false; $('#cfgAutoPrint').checked = CFG.autoPrint; $('#cfgPaper').value = CFG.paper; $('#cfgKey').value = CFG.imgbbKey; $('#cfgQrMode').value = CFG.qrMode || 'ask';
+  $('#cfgPrintMode').value = CFG.printMode || 'chrome'; $('#cfgSound').checked = CFG.sound !== false; $('#cfgVol').value = CFG.vol ?? 70; $('#cfgSave').checked = CFG.autoSave; $('#cfgSavePrint').checked = CFG.savePrint !== false; $('#cfgAutoPrint').checked = CFG.autoPrint; $('#cfgPaper').value = CFG.paper; $('#cfgKey').value = CFG.imgbbKey; $('#cfgQrMode').value = CFG.qrMode || 'ask';
   $('#cfgPW').value = CFG.paperW; $('#cfgPH').value = CFG.paperH; $('#cfgLayout').value = CFG.layout; $('#cfgCut').checked = CFG.cutMarks;
   $('#cfgPerPerson').checked = CFG.perPerson; $('#cfgCopies').value = CFG.copies; $('#cfgReprint').value = CFG.maxReprint;
   $('#cfgScale').value = CFG.scale; $('#cfgOffX').value = CFG.offX; $('#cfgOffY').value = CFG.offY;
@@ -1972,7 +2115,7 @@ $('#settingsBtn').onclick = async () => {
   } catch (e) {}
 };
 function readCfgForm() {
-  CFG.printMode = $('#cfgPrintMode').value; CFG.autoSave = $('#cfgSave').checked; CFG.savePrint = $('#cfgSavePrint').checked; CFG.autoPrint = $('#cfgAutoPrint').checked; CFG.paper = $('#cfgPaper').value; CFG.imgbbKey = $('#cfgKey').value.trim(); CFG.qrMode = $('#cfgQrMode').value;
+  CFG.printMode = $('#cfgPrintMode').value; CFG.sound = $('#cfgSound').checked; CFG.vol = +$('#cfgVol').value; CFG.autoSave = $('#cfgSave').checked; CFG.savePrint = $('#cfgSavePrint').checked; CFG.autoPrint = $('#cfgAutoPrint').checked; CFG.paper = $('#cfgPaper').value; CFG.imgbbKey = $('#cfgKey').value.trim(); CFG.qrMode = $('#cfgQrMode').value;
   CFG.paperW = +$('#cfgPW').value || 102; CFG.paperH = +$('#cfgPH').value || 152; CFG.layout = $('#cfgLayout').value; CFG.cutMarks = $('#cfgCut').checked;
   CFG.perPerson = $('#cfgPerPerson').checked; CFG.copies = clamp(+$('#cfgCopies').value || 1, 1, 6); CFG.maxReprint = clamp(+$('#cfgReprint').value || 0, 0, 5);
   CFG.scale = clamp(+$('#cfgScale').value || 100, 80, 120); CFG.offX = clamp(+$('#cfgOffX').value || 0, -20, 20); CFG.offY = clamp(+$('#cfgOffY').value || 0, -20, 20);
@@ -2000,5 +2143,6 @@ Promise.all([document.fonts.load('40px GMB'), document.fonts.load('30px GM'), fr
   goStart(); loadSeg(); setCamStatus(); startCam(); // 시작 화면에서 카메라 상태 바로 표시
 });
 </script>
+<div class="vkb" id="vkb"><div class="vk-top"><div class="vk-prev" id="vkPrev"></div><button class="ok" data-k="done">완료 ✔</button></div><div id="vkRows"></div></div>
 </body>
 </html>
