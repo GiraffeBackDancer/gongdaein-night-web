@@ -100,6 +100,9 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .egg h2{margin:0 0 8px;font-size:20px}.egg p{margin:0;font-size:13px;line-height:1.7;word-break:keep-all}
 .egg .cnt{margin-top:12px;font-size:11px;color:#6a7088}
 .egg .close{margin:14px auto 0}
+#pwIn{display:block;background:#fff;color:var(--ink);width:100%;box-sizing:border-box;margin-top:12px;padding:10px 12px;font:inherit;font-size:16px;border:3px solid var(--ink);border-radius:6px;text-align:center}
+.pwmsg{min-height:1.5em;margin-top:8px!important;color:#c83040;font-size:13px}
+.pwbtns{display:flex;gap:8px;justify-content:center;margin-top:6px}.pwbtns .close{margin:0}
 @keyframes eggPop{0%{transform:scale(.2) rotate(-30deg)}70%{transform:scale(1.15) rotate(6deg)}100%{transform:scale(1)}}
 .reward{display:grid;gap:8px;margin-top:12px}
 .reward div{display:flex;justify-content:space-between;align-items:center;gap:10px;border:2px solid var(--ink);border-radius:4px;padding:8px 10px;font-size:12px}
@@ -158,6 +161,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </div>
 
 <div class="overlay" id="eggOv" hidden><div class="card egg" role="dialog" aria-modal="true" aria-label="R 오브제 발견"><canvas id="eggCv" width="32" height="32"></canvas><h2 id="eggTitle">R 오브제 발견!</h2><p id="eggText"></p><button class="close" id="eggClose">닫기</button></div></div>
+<div class="overlay" id="pwOv" hidden><div class="card egg" role="dialog" aria-modal="true" aria-label="암구호"><h2>암구호</h2><p>"내 생일이 언제일까?"</p><div id="pwForm"><input id="pwIn" type="text" inputmode="text" placeholder="몇 월 며칠?" aria-label="암구호 입력"><div class="pwbtns"><button type="button" class="close" id="pwCancel">그만두기</button><button type="button" class="close" id="pwOk">말하기</button></div></div></div></div>
 <div class="overlay" id="placeOv" hidden><div class="card" id="placeCard" role="dialog" aria-modal="true"></div></div>
 <div class="overlay" id="posterOv" hidden>
   <div class="card poster" role="dialog" aria-modal="true" aria-label="포켓몬 배틀 결승 포스터">
@@ -488,10 +492,15 @@ const HERO = {
   up:   ["...KKKKKK...", "..KYYYYYYK..", ".KYYYYYYYyK.", ".KKKKKKKKKK.", ".KHHHHHHHHK.", ".KHHHHHHHHK.", ".KHHHHHHHHK.", "..KKHHHHKK..", "..KBBBBBBK..", ".KBBBBBBBbK.", ".KOOOOOOOOK.", ".KBBBBBBBbK.", ".KSKBBBBKSK.", "..KPPPPPPK.."],
   right:["...KKKKKK...", "..KYYYYYYK..", ".KYYYYWYYyK.", ".KKKKKKKKKKK", ".KHHSSSSSK..", ".KHSSSSESK..", ".KHSSSSSsK..", "..KKsSSKK...", "...KBBBBK...", "..KBBBBBBK..", "..KOOOOOOK..", "..KBBBSBBK..", "..KBBBBBBK..", "...KPPPPK..."]
 };
+const MULGWAN = {   // 5층 물 관장(이슬이) — 낮게 묶은 머리 + 멜빵 + 청바지
+  down: ["...KKKKKK...", "..KHHHHHHK..", ".KHHHHHHHHK.", ".KHHHSSHHHK.", ".KHSSSSSSHK.", ".KHESSSSEHK.", ".KHsSSSSsHK.", "..KKsSSsKK..", "..KDBBBBDK..", ".KBDBBBBDbK.", ".KBDBBBBDbK.", ".KBDBBBBDbK.", ".KSKPPPPKSK.", "..KPPPPPPK.."],
+  up:   ["...KKKKKK...", "..KHHHHHHK..", ".KHHHHHHHHK.", ".KHHHHHHHHK.", ".KHHHHHHHHK.", ".KHHhhhhHHK.", ".KHHhhhhHHK.", "..KKHHHHKK..", "..KDBBBBDK..", ".KBDBBBBDbK.", ".KBDBBBBDbK.", ".KBDBBBBDbK.", ".KSKPPPPKSK.", "..KPPPPPPK.."],
+  right:["...KKKKKK...", "..KHHHHHHK..", ".KHHHHHHHHK.", ".KHHHHHSSSK.", ".KhhHSSSSK..", ".KhhHSSESK..", ".KHHSSSSsK..", "..KKsSSKK...", "...KBDBBK...", "..KBBDBBBK..", "..KBBDBBBK..", "..KBBDSBBK..", "..KBBDBBBK..", "...KPPPPK..."]
+};
 const LEGS = { still: ["..KPPKKPPK..", "..KKK..KKK.."], a: ["..KPPK.KPK..", "..KKK...KK.."], b: ["..KPK.KPPK..", "..KK...KKK.."] };
 const LEGS_SIDE = { still: ["...KPKKPK...", "...KKK.KK..."], a: ["..KPK..KPK..", "..KK....KK.."], b: ["...KPKPK....", "...KKKKK...."] };
 function hero(c, X, Y, dir, frame, pal = HP) {
-  const side = dir === "left" || dir === "right", rows = HERO[side ? "right" : dir];
+  const side = dir === "left" || dir === "right", rows = (pal.ROWS || HERO)[side ? "right" : dir];
   const legs = (side ? LEGS_SIDE : LEGS)[frame === 0 ? "still" : frame === 1 ? "a" : "b"];
   const lift = frame ? -1 : 0;
   oval(c, X + 8, Y + 17, 5, 1.5, "rgba(60,30,30,.25)");
@@ -979,6 +988,7 @@ const NPCS = {
     { x: 11, y: 15, pal: coat("#f4c430", "#c89820", "#3a4a6a", "#2a3450", "#e84048", "#302020"), lines: ["배틀 결승 승부 예측 맞히면 닌텐도 스위치 라이트래!", "입장할 때 뽑기 통에 이름 넣는 거 잊지 말자!"] },
   ],
   lobby: [
+    { x: 9, y: 12, dir: "down", still: true, quiz: true, pal: { ...HP, ROWS: MULGWAN, H: "#3a2a24", h: "#24180f", B: "#f2ead2", b: "#d6ccb0", D: "#1e1e24", P: "#5a78a8" }, lines: [] },
     { x: 13, y: 12, dir: "left", still: true, pal: coat("#303038", "#202028", "#303038", "#202028", "#e84048", "#202020"), lines: ["포토존에서 사진 찍고 인증하면 스탬프 1개래!", "그라찌에에서 따뜻한 거 사 올걸... 밖에 너무 추워."] }
   ],
   hall: []
@@ -1279,10 +1289,30 @@ function openBooth(id) { route = []; held = null; say(PLACES[id].talk, () => sho
 
 
 /* ===== 로켓단 R 오브제 이스터에그 ===== */
-const R_EVENT_ON = false;
-const EGG_SPOTS = [];
-const EGG_TOTAL = 0;
-const EGG_TEXT = {};
+const R_EVENT_ON = true;   // 12/3 10:58 교체용 (R 오브제 공개 버전)
+const EGG_SPOTS = [
+  { id: "chair", scene: "ground", x: 4, y: 18 },             // 1층 흰 테이블 아래 (왼쪽 아래 라운지)
+  { id: "ballback", scene: "lobby", x: 8, y: 11 },          // 몬스터볼 던지기 기구 뒤편
+  // ↓ 겉으로 작게 보이는 오브제 (sx, sy: 타일 안 그림 위치 px, peek: 위쪽만 살짝 보임)
+  { id: "printer", scene: "ground", x: 13, y: 18, show: [5, 7] },            // 1층 프린터 옆
+  { id: "water", scene: "ground", x: 10, y: 4, show: [8, 5] },               // 1층 정수기 옆
+  { id: "brochure", scene: "ground", x: 5, y: 3, show: [9, -7], peek: 3 * 16 - 2 }, // 1층 안내 책자 거치대 뒤
+  { id: "oak", scene: "lobby", x: 3, y: 13, show: [8, 6] },                  // 5층 오박사 부스 옆
+  { id: "photo", scene: "lobby", x: 13, y: 15, show: [7, 0] }                // 5층 포토존 소품 테이블 위
+];
+const EGG_TOTAL = 10;
+const EGG_TEXT = {   // 문구는 여기서만 고치면 됨
+  chair: { lines: ["1층 라운지의 흰 테이블이다.", "...테이블 아래에 뭔가 붙어 있다!"], text: "1층 테이블 아래에서 R 오브제를 발견했다!\n진짜 학생회관 1층 테이블 아래도 살펴보자." },
+  quiz: { text: "이슬이가 몰래 R 오브제를 건네주었다!\n하지만 이건 화면 속 연습일 뿐!\n5층에서 진짜 이슬이를 찾아가 암구호를 말해야\n실제 R 오브제를 받을 수 있다." },
+  trash: { lines: ["분리수거함이다. 쓰레기는 여기에 버리자!", "...어? 분리수거함 아래에 뭔가 끼어 있다!"], text: "5층 분리수거함 아래에서 R 오브제를 발견했다!\n진짜 5층 분리수거함 주변도 살펴보자." },
+  ballback: { lines: ["몬스터볼 던지기 기구 뒤편이다.", "...구석에 뭔가 숨겨져 있다!"], text: "몬스터볼 던지기 기구 뒤편에서 R 오브제를 발견했다!\n진짜 기구 뒤편도 살펴보자." },
+  printer: { lines: ["프린터다. 종이가 잔뜩 쌓여 있다.", "...프린터 옆에 뭔가 놓여 있다!"], text: "1층 프린터 옆에서 R 오브제를 발견했다!\n진짜 1층 프린터 옆도 살펴보자." },
+  water: { lines: ["정수기 옆이다.", "...바닥에 동그란 게 보인다!"], text: "1층 정수기 옆에서 R 오브제를 발견했다!\n진짜 1층 정수기 옆도 살펴보자." },
+  brochure: { lines: ["안내 책자 거치대다.", "...거치대 뒤로 뭔가 삐죽 나와 있다!"], text: "1층 안내 책자 거치대 뒤에서 R 오브제를 발견했다!\n진짜 책자 거치대 뒤도 살펴보자." },
+  oak: { lines: ["오박사 부스 옆이다.", "...부스 옆 구석에 뭔가 있다!"], text: "오박사 부스 옆에서 R 오브제를 발견했다!\n진짜 5층 오박사 부스 옆도 살펴보자." },
+  photo: { lines: ["포토존 인형 옆이다.", "...인형 옆에 뭔가 같이 놓여 있다!"], text: "포토존 인형 옆에서 R 오브제를 발견했다!\n진짜 포토존 인형 옆도 살펴보자." },
+  logo: { text: "로켓단 부스에 이 화면을 보여 주면\n상품으로 교환해 준다!" }
+};
 function eggSpotAt(x, y) { return R_EVENT_ON ? EGG_SPOTS.find(e => e.scene === scene && e.x === x && e.y === y) : null; }
 function approach(tx, ty, then) {
   const opts = Object.entries(DIRS).map(([d, [dx, dy]]) => ({ x: tx - dx, y: ty - dy, d })).filter(o => walkable(o.x, o.y) && !npcAt(o.x, o.y));
@@ -1302,11 +1332,27 @@ function ask(text, cb) {
 function pickChoice(yes) { if (!choosing) return; const cb = choosing; choosing = null; choicesEl.hidden = true; dlg.hidden = true; sfx.next(); cb(yes); }
 choiceBtns.forEach((b, i) => b.addEventListener("click", e => { e.stopPropagation(); pickChoice(i === 0); }));
 
-/* 로켓단원 퀴즈: 예 → 아니오 → 예 */
-function rocketQuiz() {}
+/* 5층 이슬이(물 관장) 암구호: 생일 — 정답은 해시로만 비교 */
+const pwOv = document.getElementById("pwOv"), pwIn = document.getElementById("pwIn");
+const PW = 2085847876;
+function pwHash(v) { let d = v.replace(/\D/g, ""); if (d.length === 3) d = "0" + d; let h = 5381; for (const ch of d) h = ((h * 33) ^ ch.charCodeAt(0)) >>> 0; return h; }
+function openPw() { route = []; held = null; lock = true; pwIn.value = ""; pwOv.hidden = false; setTimeout(() => pwIn.focus(), 50); }
+function pwCancel() { pwOv.hidden = true; lock = false; say(["흥, 모르면 나중에 다시 와!"]); }
+document.getElementById("pwCancel").addEventListener("click", pwCancel);
+function pwSubmit() {
+  const ok = pwHash(pwIn.value) === PW;
+  pwOv.hidden = true; lock = false; pwIn.blur();
+  if (ok) say(["...정답! 내 생일을 아는구나?", "좋아, 특별히 이걸 줄게. 아무한테도 말하지 마!"], () => revealEgg("quiz"));
+  else say(["땡! 다시 생각해 봐."], openPw);
+}
+document.getElementById("pwOk").addEventListener("click", e => { e.stopPropagation(); pwSubmit(); });
+pwIn.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); pwSubmit(); } });
+function rocketQuiz() {
+  say(["안녕! 나는 이슬이, 물 체육관 관장이야.", "R 오브제를 받고 싶다고? 그럼 암구호를 대 봐!"], openPw);
+}
 
 /* 중심 로고 */
-function logoEgg() {}
+function logoEgg() { route = []; held = null; say(["중심 로고가 빛나고 있다..."], () => ask("확인해 보시겠습니까?", y => y ? revealEgg("logo") : say(["...그냥 지나쳤다."]))); }
 
 /* 그림: R 몬스터볼 · CU 앞 의자 */
 function drawRBall(c, X, Y, S) {
@@ -1392,6 +1438,7 @@ document.getElementById("abtn").addEventListener("click", interact);
 document.getElementById("listBtn").addEventListener("click", () => { if (!dlg.hidden) return; showPlace(["oak", "rocket", "hall"]); });
 const KEYS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", w: "up", s: "down", a: "left", d: "right" };
 document.addEventListener("keydown", e => {
+  if (!pwOv.hidden) { if (e.key === "Escape") { e.preventDefault(); pwCancel(); } return; }
   if (!eggOv.hidden) { if (["Escape", "Enter", " ", "z"].includes(e.key)) { e.preventDefault(); closeEgg(); } return; }
   if (choosing) { e.preventDefault(); if (["ArrowUp", "ArrowDown", "w", "s"].includes(e.key)) { choiceIdx = 1 - choiceIdx; markChoice(); } else if (["Enter", " ", "z"].includes(e.key)) pickChoice(choiceIdx === 0); return; }
   if (!posterOv.hidden || !placeOv.hidden) { if (e.key === "Escape") { if (!posterOv.hidden) closePoster(); else document.getElementById("placeClose").click(); } return; }
